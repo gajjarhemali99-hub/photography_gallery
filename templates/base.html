@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Photography Gallery{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #0f1114;
+      --surface: #1a1d23;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --accent: #c9a962;
+      --error: #e57373;
+      --success: #81c784;
+      --info: #64b5f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Georgia", "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid #2a2e36;
+      background: var(--surface);
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .breadcrumb-nav {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .breadcrumb-nav a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .breadcrumb-nav a:hover {
+      text-decoration: underline;
+    }
+    header nav a { margin-left: 1.25rem; }
+    main { margin: 2rem auto; padding: 0 1rem; }
+    main.wide { max-width: none; }
+    .sidebar-layout {
+      display: flex;
+      max-width: 80rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      gap: 2rem;
+    }
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+    }
+    .main-content {
+      flex: 1;
+      min-width: 0;
+    }
+    @media (max-width: 768px) {
+      .sidebar-layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+      }
+    }
+    .flash {
+      padding: 0.75rem 1rem;
+      border-radius: 4px;
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+    .flash.error { background: rgba(229, 115, 115, 0.15); color: var(--error); }
+    .flash.success { background: rgba(129, 199, 132, 0.15); color: var(--success); }
+    .flash.info { background: rgba(100, 181, 246, 0.15); color: var(--info); }
+    label { display: block; margin-top: 1rem; font-size: 0.9rem; color: var(--muted); }
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%;
+      margin-top: 0.35rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #3a3f4a;
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, .btn {
+      display: inline-block;
+      margin-top: 1.25rem;
+      padding: 0.65rem 1.25rem;
+      border: none;
+      border-radius: 4px;
+      background: var(--accent);
+      color: #1a1a1a;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover, .btn:hover { filter: brightness(1.08); text-decoration: none; }
+    .checkbox { margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .checkbox input { width: auto; }
+    h1 { font-weight: 400; letter-spacing: 0.02em; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <a href="{{ url_for('index') }}"><strong>Photography Gallery</strong></a>
+      {% block breadcrumb %}{% endblock %}
+    </div>
+    <nav>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('gallery.list_folders') }}">Gallery</a>
+        <span style="color: var(--muted);">{{ current_user.username }}</span>
+        <a href="{{ url_for('auth.logout') }}">Log out</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">Log in</a>
+        <a href="{{ url_for('auth.register') }}">Register</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="{% block main_class %}{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

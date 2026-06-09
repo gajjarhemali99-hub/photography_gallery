@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Home · Photography Gallery{% endblock %}
+{% block content %}
+  <h1>Welcome</h1>
+  {% if current_user.is_authenticated %}
+    <p>You are signed in as <strong>{{ current_user.username }}</strong>.</p>
+    <p><a href="{{ url_for('gallery.list_folders') }}">Open your galleries</a> to create folders and upload images.</p>
+  {% else %}
+    <p><a href="{{ url_for('auth.login') }}">Log in</a> or <a href="{{ url_for('auth.register') }}">create an account</a> to continue.</p>
+  {% endif %}
+{% endblock %}

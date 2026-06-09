@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}{{ image.original_name }} · {{ folder.name }} · Photography Gallery{% endblock %}
+{% block head %}
+  <style>
+    .lightbox-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    
+    .lightbox-image {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--accent);
+      color: #1a1a1a;
+      border: none;
+      padding: 0.8rem 1rem;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      transition: filter 0.2s;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 120px;
+    }
+    
+    .lightbox-nav:hover {
+      filter: brightness(1.08);
+      text-decoration: none;
+    }
+    
+    .lightbox-nav.prev {
+      left: 1rem;
+    }
+    
+    .lightbox-nav.next {
+      right: 1rem;
+    }
+    
+    .lightbox-nav.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: none;
+    }
+    
+    .lightbox-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: var(--accent);
+      color: #1a1a1a;
+      border: none;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: filter 0.2s;
+    }
+    
+    .lightbox-close:hover {
+      filter: brightness(1.08);
+    }
+    
+    .lightbox-info {
+      position: absolute;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.8rem 1.5rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      text-align: center;
+      border: 1px solid #2a2e36;
+      backdrop-filter: blur(10px);
+    }
+    
+    .back-link {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: var(--accent);
+      color: #1a1a1a;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: filter 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .back-link:hover {
+      filter: brightness(1.08);
+      text-decoration: none;
+    }
+    
+    .loading {
+      opacity: 0.7;
+    }
+  </style>
+{% endblock %}
+{% block main_class %}{% endblock %}
+{% block content %}
+  <div class="lightbox-container">
+    <a href="{{ url_for('gallery.folder_gallery', folder_id=folder.id) }}" class="back-link">× Back to gallery</a>
+    
+    <button class="lightbox-close" onclick="window.location.href='{{ url_for('gallery.folder_gallery', folder_id=folder.id) }}'">Close</button>
+    
+    {% if prev_image %}
+      <a href="{{ url_for('gallery.view_image', folder_id=folder.id, image_id=prev_image.id) }}" class="lightbox-nav prev">Previous</a>
+    {% else %}
+      <button class="lightbox-nav prev disabled" disabled>Previous</button>
+    {% endif %}
+    
+    {% if next_image %}
+      <a href="{{ url_for('gallery.view_image', folder_id=folder.id, image_id=next_image.id) }}" class="lightbox-nav next">Next</a>
+    {% else %}
+      <button class="lightbox-nav next disabled" disabled>Next</button>
+    {% endif %}
+    
+    <img 
+      src="{{ url_for('gallery.serve_media', user_id=current_user.id, folder_id=folder.id, filename=image.stored_filename) }}" 
+      alt="{{ image.original_name }}"
+      class="lightbox-image"
+      id="main-image"
+      loading="lazy">
+    
+    <div class="lightbox-info">
+      <strong>{{ image.original_name }}</strong><br>
+      {{ current_position }} of {{ total_images }}
+    </div>
+  </div>
+  
+  <script>
+    // Keyboard navigation
+    document.addEventListener('keydown', function(e) {
+      switch(e.key) {
+        case 'ArrowLeft':
+          {% if prev_image %}
+            window.location.href = '{{ url_for('gallery.view_image', folder_id=folder.id, image_id=prev_image.id) }}';
+          {% endif %}
+          break;
+        case 'ArrowRight':
+          {% if next_image %}
+            window.location.href = '{{ url_for('gallery.view_image', folder_id=folder.id, image_id=next_image.id) }}';
+          {% endif %}
+          break;
+        case 'Escape':
+          window.location.href = '{{ url_for('gallery.folder_gallery', folder_id=folder.id) }}';
+          break;
+      }
+    });
+    
+    // Preload next and previous images for smoother navigation
+    {% if prev_image %}
+      (new Image()).src = '{{ url_for('gallery.serve_media', user_id=current_user.id, folder_id=folder.id, filename=prev_image.stored_filename) }}';
+    {% endif %}
+    {% if next_image %}
+      (new Image()).src = '{{ url_for('gallery.serve_media', user_id=current_user.id, folder_id=folder.id, filename=next_image.stored_filename) }}';
+    {% endif %}
+  </script>
+{% endblock %}

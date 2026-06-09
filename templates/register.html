@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Register · Photography Gallery{% endblock %}
+{% block content %}
+  <h1>Create account</h1>
+  <form method="post" action="{{ url_for('auth.register') }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required minlength="2" maxlength="80" autocomplete="username">
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required autocomplete="email">
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirm" type="password" required minlength="8" autocomplete="new-password">
+
+    <button type="submit">Register</button>
+  </form>
+  <p style="margin-top:1.5rem; color: var(--muted); font-size:0.95rem;">
+    Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>
+  </p>
+{% endblock %}

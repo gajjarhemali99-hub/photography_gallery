@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}{{ folder.name }} · Photography Gallery{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block head %}
+  <style>
+    .mobile-gallery {
+      padding: 1rem;
+    }
+    
+    .upload-section {
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid #2a2e36;
+    }
+    
+    .upload-section h2 {
+      margin: 0 0 1rem 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    
+    .upload-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .upload-form label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    
+    .upload-form input[type="file"] {
+      margin: 0;
+      padding: 0.5rem;
+      border: 1px solid #3a3f4a;
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+    }
+    
+    .upload-form button {
+      margin: 0;
+      padding: 0.5rem 1rem;
+      background: var(--accent);
+      color: #1a1a1a;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      width: 100%;
+    }
+    
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    
+    .gallery-item {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid #2a2e36;
+      aspect-ratio: 1;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .gallery-item:hover {
+      transform: scale(1.02);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    
+    .gallery-info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+      color: white;
+      padding: 0.5rem;
+      font-size: 0.8rem;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    .gallery-item:hover .gallery-info {
+      opacity: 1;
+    }
+    
+    .delete-overlay {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: var(--accent);
+      color: #1a1a1a;
+      border: none;
+      border-radius: 4px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+    
+    .gallery-item:hover .delete-overlay {
+      opacity: 1;
+    }
+    
+    .delete-overlay:hover {
+      filter: brightness(1.08);
+    }
+    
+    .bulk-controls {
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid #2a2e36;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .select-all-container {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface);
+      border: 1px solid #2a2e36;
+      border-radius: 4px;
+      padding: 0.5rem 0.8rem;
+      transition: filter 0.2s;
+    }
+    
+    .select-all-container:hover {
+      filter: brightness(1.08);
+    }
+    
+    .select-all-container input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    
+    .select-all-container label {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text);
+      user-select: none;
+    }
+    
+    .bulk-delete-btn {
+      background: var(--accent);
+      color: #1a1a1a;
+      border: none;
+      border-radius: 4px;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: filter 0.2s;
+    }
+    
+    .bulk-delete-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+    
+    .bulk-delete-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .image-checkbox {
+      position: absolute;
+      top: 0.5rem;
+      left: 0.5rem;
+      width: 20px;
+      height: 20px;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    .gallery-item:hover .image-checkbox {
+      opacity: 1;
+    }
+    
+    .image-checkbox:checked {
+      opacity: 1;
+    }
+    
+    .image-checkbox-label {
+      position: absolute;
+      top: 0.5rem;
+      left: 0.5rem;
+      width: 20px;
+      height: 20px;
+      background: rgba(26, 29, 35, 0.8);
+      border: 2px solid var(--accent);
+      border-radius: 4px;
+      cursor: pointer;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    .gallery-item:hover .image-checkbox-label {
+      opacity: 1;
+    }
+    
+    .image-checkbox:checked + .image-checkbox-label {
+      background: var(--accent);
+      opacity: 1;
+    }
+    
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    
+    .back-link:hover {
+      text-decoration: underline;
+    }
+    
+    .folder-header {
+      margin-bottom: 1.5rem;
+    }
+    
+    .folder-header h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.5rem;
+    }
+    
+    .image-count {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    
+    .empty-gallery {
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+    
+    .empty-gallery p {
+      margin: 0.5rem 0;
+    }
+    
+    @media (max-width: 480px) {
+      .gallery-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.8rem;
+      }
+      
+      .mobile-gallery {
+        padding: 0.5rem;
+      }
+    }
+  </style>
+{% endblock %}
+{% block breadcrumb %}
+  <div class="breadcrumb-nav">
+    <a href="{{ url_for('gallery.list_folders') }}">Gallery</a> / {{ folder.name }}
+  </div>
+{% endblock %}
+{% block content %}
+  <div class="mobile-gallery">
+    <a href="{{ url_for('gallery.list_folders') }}" class="back-link">« Back to Gallery</a>
+    
+    <div class="folder-header">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <div>
+          <h1 style="margin: 0 0 0.5rem 0;">{{ folder.name }}</h1>
+          <div class="image-count">{{ images|length }} images</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <input type="file" name="images" accept="image/*" multiple required id="quick-upload" style="display: none;">
+          <button onclick="document.getElementById('quick-upload').click()" style="padding: 0.5rem 1rem; background: var(--accent); color: #1a1a1a; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">Upload Images</button>
+          <div class="select-all-container" style="display: flex; align-items: center; gap: 0.25rem; margin: 0;">
+            <input type="checkbox" id="select-all" onchange="toggleSelectAll()">
+            <label for="select-all">Select All ({{ images|length }})</label>
+          </div>
+          <form method="post" action="{{ url_for('gallery.bulk_delete_images', folder_id=folder.id) }}" onsubmit="return confirm('Delete selected images?')" style="display: inline; margin: 0;">
+            <input type="hidden" name="image_ids" id="selected-images">
+            <button type="submit" class="bulk-delete-btn" id="bulk-delete-btn" disabled>Delete Selected</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    
+    <form id="upload-form" method="post" enctype="multipart/form-data" action="{{ url_for('gallery.folder_gallery', folder_id=folder.id) }}" style="display: none;">
+      <input name="images" type="file" accept="image/*" multiple required id="form-images">
+    </form>
+    
+    {% if images %}
+      <div class="gallery-grid">
+        {% for img in images %}
+          <div style="position: relative;">
+            <input type="checkbox" class="image-checkbox" id="img-{{ img.id }}" value="{{ img.id }}" onchange="updateBulkDeleteButton()">
+            <label for="img-{{ img.id }}" class="image-checkbox-label"></label>
+            <a href="{{ url_for('gallery.view_image', folder_id=folder.id, image_id=img.id) }}" style="text-decoration: none; color: inherit;">
+              <div class="gallery-item">
+                <img
+                  src="{{ url_for('gallery.serve_media', user_id=current_user.id, folder_id=folder.id, filename=img.stored_filename) }}"
+                  alt="{{ img.original_name }}"
+                  loading="lazy">
+                <div class="gallery-info">{{ img.original_name }}</div>
+              </div>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-gallery">
+        <p>No images in this folder yet</p>
+        <p>Upload some images above to get started</p>
+      </div>
+    {% endif %}
+  </div>
+  
+  <script>
+    document.getElementById('quick-upload').addEventListener('change', function(e) {
+      const files = e.target.files;
+      if (files.length > 0) {
+        // Copy files to the hidden form
+        const formInput = document.getElementById('form-images');
+        formInput.files = files;
+        
+        // Submit the form
+        document.getElementById('upload-form').submit();
+      }
+    });
+    
+    function toggleSelectAll() {
+      const selectAll = document.getElementById('select-all');
+      const checkboxes = document.querySelectorAll('.image-checkbox');
+      
+      checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+      });
+      
+      updateBulkDeleteButton();
+    }
+    
+    function updateBulkDeleteButton() {
+      const checkboxes = document.querySelectorAll('.image-checkbox:checked');
+      const deleteBtn = document.getElementById('bulk-delete-btn');
+      const selectedImages = document.getElementById('selected-images');
+      const selectAll = document.getElementById('select-all');
+      
+      // Update selected images hidden field
+      const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+      selectedImages.value = selectedIds.join(',');
+      
+      // Enable/disable delete button
+      deleteBtn.disabled = selectedIds.length === 0;
+      
+      // Update select all checkbox state
+      const allCheckboxes = document.querySelectorAll('.image-checkbox');
+      if (selectedIds.length === 0) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+      } else if (selectedIds.length === allCheckboxes.length) {
+        selectAll.checked = true;
+        selectAll.indeterminate = false;
+      } else {
+        selectAll.checked = false;
+        selectAll.indeterminate = true;
+      }
+    }
+    
+    // Initialize on page load
+    updateBulkDeleteButton();
+  </script>
+{% endblock %}
